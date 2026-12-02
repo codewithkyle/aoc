@@ -72,11 +72,10 @@ part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 	fmt.println(values)
 	movements := math.sum(values[:])
 
-	// NOTE: duh, just reverse the loop dummy
 	last_idx := 0
-	for i := 5; i >= 0; i -= 1 {
+	for i in 0 ..< 6 {
 		if raw[i] > 0 {
-			dist := key[last_idx, i]
+			dist := key[i, last_idx]
 			movements += dist
 			fmt.println("jump", last_idx, i, dist)
 			last_idx = i
