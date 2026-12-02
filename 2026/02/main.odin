@@ -6,6 +6,8 @@ import "core:os"
 import "core:slice"
 import "core:strconv"
 import "core:strings"
+import "core:sort"
+import "core:math"
 
 main :: proc() {
 	data, err := os.read_entire_file("data.txt", context.allocator)
@@ -34,7 +36,42 @@ main :: proc() {
 		}
 	}
 
-	input := string(data)
+	part_1(&data, &key)
+	part_2(&data, &key)
+}
+
+part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
+	input := string(data^)
+	fmt.println(input)
+
+	data_counts := [6]int{}
+	for r in input {
+		switch r {
+		case 'r':
+			data_counts[0] += 1
+		case 'o':
+			data_counts[5] += 1
+		case 'y':
+			data_counts[4] += 1
+		case 'g':
+			data_counts[3] += 1
+		case 'b':
+			data_counts[2] += 1
+		case 'v':
+			data_counts[1] += 1
+		}
+	}
+
+	fmt.println(data_counts)
+	values := data_counts * 6
+	movements := math.sum(values[:])
+
+	fmt.println("Part 2:", movements)
+}
+
+
+part_1 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
+	input := string(data^)
 	movements := 0
 	last_idx := 0
 	for r in input {
@@ -58,5 +95,5 @@ main :: proc() {
 		last_idx = curr_idx
 	}
 
-	fmt.println(movements)
+	fmt.println("Part 1:", movements)
 }
