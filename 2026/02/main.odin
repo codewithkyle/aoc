@@ -62,9 +62,27 @@ part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 		}
 	}
 
+	raw := [6]int{}
+	copy(raw[:], data_counts[:])
+	fmt.println("raw", raw)
+
+	for i in 0..<6 {
+		if data_counts[i] > 0 {
+			data_counts[i] -= 1
+		}
+	}
+
 	fmt.println(data_counts)
 	values := data_counts * 6
+	fmt.println(values)
 	movements := math.sum(values[:])
+
+	for i in 0..<6 {
+		if i+1 < 6 && raw[i+1] != 0 {
+			fmt.println("jump")
+			movements += 5
+		}
+	}
 
 	fmt.println("Part 2:", movements)
 }
