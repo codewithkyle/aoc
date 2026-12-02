@@ -45,6 +45,7 @@ main :: proc() {
 	}
 
 	// NOTE: this is fuckin gross but it's part 1 so ¯\_(ツ)_/¯
+	// eh, I expected part 2 to require something more complex...
 	trinkets := make([]trinket, 3)
 	slice.fill(trinkets, trinket{
 		num = 0,
@@ -69,6 +70,8 @@ main :: proc() {
 			continue
 		}
 
+		// NOTE: this is jank as hell but I assumed I'd need to revise
+		// it for the part 2 answer... I did not :/
 		for j in 0 ..= 2 {
 			if trinkets[j].count >= trinket.count {
 				if j == 0 {
