@@ -1,13 +1,8 @@
 package main
 
-import "core:bufio"
 import "core:fmt"
-import "core:os"
-import "core:slice"
-import "core:strconv"
-import "core:strings"
-import "core:sort"
 import "core:math"
+import "core:os"
 
 main :: proc() {
 	data, err := os.read_entire_file("data.txt", context.allocator)
@@ -24,8 +19,8 @@ main :: proc() {
 	// b 2 3 4 5 6 1
 	// v 1 2 3 4 5 6
 	key := matrix[6, 6]int{}
-	for col in 0..< 6 {
-		for row in 0..<6 {
+	for col in 0 ..< 6 {
+		for row in 0 ..< 6 {
 			value := 6
 			if col > row {
 				value = 6 - (col - row)
@@ -66,7 +61,7 @@ part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 	copy(raw[:], data_counts[:])
 	fmt.println("raw", raw)
 
-	for i in 0..<6 {
+	for i in 0 ..< 6 {
 		if data_counts[i] > 0 {
 			data_counts[i] -= 1
 		}
@@ -77,10 +72,14 @@ part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 	fmt.println(values)
 	movements := math.sum(values[:])
 
-	for i in 0..<6 {
-		if i+1 < 6 && raw[i+1] != 0 {
-			fmt.println("jump")
-			movements += 5
+	// NOTE: duh, just reverse the loop dummy
+	last_idx := 0
+	for i := 5; i >= 0; i -= 1 {
+		if raw[i] > 0 {
+			dist := key[last_idx, i]
+			movements += dist
+			fmt.println("jump", last_idx, i, dist)
+			last_idx = i
 		}
 	}
 
