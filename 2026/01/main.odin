@@ -1,5 +1,6 @@
 package main
 
+import "core:slice"
 import "core:bufio"
 import "core:fmt"
 import "core:os"
@@ -44,7 +45,11 @@ main :: proc() {
 	}
 
 	// NOTE: this is fuckin gross but it's part 1 so ¯\_(ツ)_/¯
-	trinkets := [3]trinket{}
+	trinkets := make([]trinket, 3)
+	slice.fill(trinkets, trinket{
+		num = 0,
+		count = 9999,
+	})
 	trinket := trinket {
 		count = 0,
 		num   = -1,
@@ -65,7 +70,7 @@ main :: proc() {
 		}
 
 		for j in 0 ..= 2 {
-			if trinkets[j].count <= trinket.count {
+			if trinkets[j].count >= trinket.count {
 				if j == 0 {
 					trinkets[2] = trinkets[1]
 					trinkets[1] = trinkets[0]
