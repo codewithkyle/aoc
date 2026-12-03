@@ -25,9 +25,6 @@ main :: proc() {
 	bufio.reader_init_with_buf(&r, os.to_reader(f), buffer[:])
 	defer bufio.reader_destroy(&r)
 
-	sorted := make([dynamic]int)
-	defer delete(sorted)
-
     // NOTE: not sure about this, I think a [dynamic][dynamic]int array
     // would be better, then we just store the positions of only the trees
     tree_map := matrix[ROWS, COLS]int{}
