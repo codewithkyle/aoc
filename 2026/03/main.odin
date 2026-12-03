@@ -9,8 +9,9 @@ import "core:strings"
 import "core:sort"
 import "core:math"
 
-ROWS :: 5
-COLS :: 5
+// :'( Odin's matrix is hard capped at 64 rows x cols
+ROWS :: 141
+COLS :: 141
 
 main :: proc() {
     f, err := os.open("data.txt")
@@ -52,38 +53,29 @@ main :: proc() {
         row += 1
 	}
 
-    fmt.println(tree_map)
-
     squares := 0
 
-    // ERROR: we're only looking for the smallest square...
-    // we need all possible squares while reusing the starting points
     for row in 0 ..< ROWS {
-        start_idx := -1
-        for col in 0 ..< COLS {
-            if tree_map[row, col] == 1 {
-                if start_idx == -1 {
-                    start_idx = col
-                    continue
-                }
-
-                if seek_column(tree_map, row, start_idx) && seek_column(tree_map, row, col) {
+        for start_idx in 0 ..< COLS {
+            if start_idx + 1 >= COLS || tree_map[row, start_idx] != 1 {
+                continue
+            }
+            for col in start_idx + 1 ..< COLS {
+                dist := col - start_idx
+                if tree_map[row, col] == 1 && seek_column(tree_map, row, start_idx, dist) && seek_column(tree_map, row, col, dist) {
                     squares += 1
                 }
-                start_idx = col
-            }
+            } 
         }
     }
 
     fmt.println("Part 1:", squares)
 }
 
-seek_column :: proc(tree_map: matrix[ROWS, COLS]int, start_row: int, col: int) -> bool {
-    for row in start_row + 1 ..< ROWS {
-        if tree_map[row, col] == 1 {
-            return true
-        }
+seek_column :: proc(tree_map: matrix[ROWS, COLS]int, start_row: int, col: int, dist: int) -> bool {
+    row := start_row + dist
+    if row >= ROWS {
+        return false
     }
-
-    return false
+    return tree_map[row, col] == 1
 }
