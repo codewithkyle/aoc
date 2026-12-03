@@ -83,6 +83,10 @@ main :: proc() {
     // then use that triangle flipped 180deg to check if the new
     // point lands on a tree?
 
+    // NOTE: Tom suggested instead of seeking both sides I could
+    // seek one side then rotate 45deg on the start point and on
+    // hit pivot 45deg on that point and on hit I have a square
+
     // TODO: look again at the trees and once one is found
     // do row + 1 and col + 1 and start seeking next tree
 
