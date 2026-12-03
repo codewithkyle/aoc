@@ -9,6 +9,21 @@ import "core:strings"
 ROWS :: 141
 COLS :: 141
 
+Point :: struct {
+	x: int,
+	y: int,
+}
+
+CLOCWISE :: matrix[2, 2]int{
+	0, -1,
+	1, 0,
+}
+
+COUNTER_CLOCWISE :: matrix[2, 2]int{
+	0, 1,
+	-1, 0,
+}
+
 main :: proc() {
 	f, err := os.open("data.txt")
 	if err != nil {
@@ -62,8 +77,8 @@ main :: proc() {
 			for col in start_idx + 1 ..< COLS {
 				dist := col - start_idx
 				if tree_map[row][col] == 1 &&
-				   seek_column(tree_map, row, start_idx, dist) &&
-				   seek_column(tree_map, row, col, dist) {
+				   seek_column(&tree_map, row, start_idx, dist) &&
+				   seek_column(&tree_map, row, col, dist) {
 					squares += 1
 				}
 			}
@@ -85,20 +100,91 @@ main :: proc() {
 	// seek one side then rotate 45deg on the start point and on
 	// hit pivot 45deg on that point and on hit I have a square
 
-	// TODO: look again at the trees and once one is found
+	// NOTE: look again at the trees and once one is found
 	// do row + 1 and col + 1 and start seeking next tree
+	for row in 0 ..< ROWS {
+		for col in 0 ..< COLS {
+			if tree_map[row][col] != 1 && row + 1 >= ROWS && col + 1 >= COLS {
+				continue
+			}
 
-	// TODO: calculate a triangle between the base tree and the
-	// seeked tree points
+			hits := find_points_right(&tree_map, row, col)
+			if len(hits) == 0 {
+				continue
+			}
 
-	// TODO: rotate the triangle 180deg and check the pos vec for trees
-	// if found in both we should have a rotated square
+			dbl_hit_points := make([dynamic]Point)
+			for hit in hits {
+				// NOTE: rotate point -90deg and check cell for hit
+				m := matrix[2, 2]int{
+					row, col,
+					hit.y, hit.x,
+				}
+				rotated_m := m * CLOCWISE
+				fmt.printfln("ROT", hit, rotated_m)
+
+				if rotated_m[1, 0] < 0 ||
+				   rotated_m[1, 0] >= ROWS ||
+				   rotated_m[1, 1] < 0 ||
+				   rotated_m[1, 1] >= COLS {
+					continue
+				}
+
+				if tree_map[rotated_m[1, 0]][rotated_m[1, 1]] == 1 {
+					append(&dbl_hit_points, Point{x = rotated_m[1, 1], y = rotated_m[1, 0]})
+				}
+			}
+
+			for hit in dbl_hit_points {
+				// NOTE: rotate point 90deg and check for hit
+				m := matrix[2, 2]int{
+					hit.y, hit.x,
+					row, col,
+				}
+				rotated_m := m * COUNTER_CLOCWISE
+
+				if rotated_m[1, 0] < 0 ||
+				   rotated_m[1, 0] >= ROWS ||
+				   rotated_m[1, 1] < 0 ||
+				   rotated_m[1, 1] >= COLS {
+					continue
+				}
+
+				// NOTE: 3rd hit makes a square
+				if tree_map[rotated_m[1, 0]][rotated_m[1, 1]] == 1 {
+					squares += 1
+				}
+			}
+		}
+	}
+
+	fmt.println("Part 2:", squares)
 }
 
-seek_column :: proc(tree_map: [ROWS][COLS]int, start_row: int, col: int, dist: int) -> bool {
+seek_column :: proc(tree_map: ^[ROWS][COLS]int, start_row: int, col: int, dist: int) -> bool {
 	row := start_row + dist
 	if row >= ROWS {
 		return false
 	}
 	return tree_map[row][col] == 1
+}
+
+find_points_right :: proc(
+	tree_map: ^[ROWS][COLS]int,
+	start_row: int,
+	start_col: int,
+) -> [dynamic]Point {
+	points := make([dynamic]Point)
+	// NOTE: start seeking down 1 row at a time and all cols to the right
+	for y in start_row + 1 ..< ROWS {
+		for x in start_col + 1 ..< COLS {
+			if tree_map[y][x] != 1 {
+				continue
+			}
+			// NOTE: HIT
+			append(&points, Point{x, y})
+		}
+	}
+
+	return points
 }
