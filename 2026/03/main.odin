@@ -32,6 +32,9 @@ main :: proc() {
     // small so the waste is fine  \_(ツ)_/
     tree_map := [ROWS][COLS]int{}
 
+    // Q: is it worth switching to a point struct? would that be worth doing?
+    // would it allow me to use #soa directive? Does it make senes to use #soa?
+
     row := 0
 	for {
 		line, err := bufio.reader_read_string(&r, '\n', context.allocator)
@@ -74,13 +77,19 @@ main :: proc() {
     // NOTE: part 2 needs both so I can report squares then
     // continue to add to it for the rotated squares
 
+    // NOTE: I realized I can't do the steps below because the
+    // pivot point isn't the center of the square. However, I
+    // could seek row - 1 and col - 1 to find 2 tree points (L + R)
+    // then use that triangle flipped 180deg to check if the new
+    // point lands on a tree?
+
     // TODO: look again at the trees and once one is found
     // do row + 1 and col + 1 and start seeking next tree
 
     // TODO: calculate a triangle between the base tree and the
-    // seeked tree
+    // seeked tree points
 
-    // TODO: rotate the triangle 180deg and check the vec for trees
+    // TODO: rotate the triangle 180deg and check the pos vec for trees
     // if found in both we should have a rotated square
 }
 
