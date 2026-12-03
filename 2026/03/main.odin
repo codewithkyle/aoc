@@ -27,6 +27,9 @@ main :: proc() {
 
     // NOTE: not sure about this, I think a [dynamic][dynamic]int array
     // would be better, then we just store the positions of only the trees
+    // update: [][]int was correct, not sure about storing only the positons,
+    // but it would probably be faster to calculate but the dataset is fairly
+    // small so the waste is fine  \_(ツ)_/
     tree_map := [ROWS][COLS]int{}
 
     row := 0
@@ -67,6 +70,18 @@ main :: proc() {
     }
 
     fmt.println("Part 1:", squares)
+
+    // NOTE: part 2 needs both so I can report squares then
+    // continue to add to it for the rotated squares
+
+    // TODO: look again at the trees and once one is found
+    // do row + 1 and col + 1 and start seeking next tree
+
+    // TODO: calculate a triangle between the base tree and the
+    // seeked tree
+
+    // TODO: rotate the triangle 180deg and check the vec for trees
+    // if found in both we should have a rotated square
 }
 
 seek_column :: proc(tree_map: [ROWS][COLS]int, start_row: int, col: int, dist: int) -> bool {
