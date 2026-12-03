@@ -19,15 +19,15 @@ main :: proc() {
 	// b 2 3 4 5 6 1
 	// v 1 2 3 4 5 6
 	key := matrix[6, 6]int{}
-	for col in 0 ..< 6 {
-		for row in 0 ..< 6 {
+	for row in 0 ..< 6 {
+		for col in 0 ..< 6 {
 			value := 6
-			if col > row {
-				value = 6 - (col - row)
-			} else if col < row {
-				value = abs(col - row)
+			if row > col {
+				value = 6 - (row - col)
+			} else if row < col {
+				value = abs(row - col)
 			}
-			key[col, row] = value
+			key[row, col] = value
 		}
 	}
 
@@ -54,6 +54,8 @@ part_2 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 			data_counts[2] += 1
 		case 'v':
 			data_counts[1] += 1
+		case:
+			continue
 		}
 	}
 
@@ -105,6 +107,8 @@ part_1 :: proc(data: ^[]u8, key: ^matrix[6, 6]int) {
 			curr_idx = 4
 		case 'v':
 			curr_idx = 5
+		case:
+			continue
 		}
 
 		movements += key[last_idx, curr_idx]
