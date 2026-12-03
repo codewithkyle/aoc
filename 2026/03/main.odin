@@ -27,7 +27,7 @@ main :: proc() {
 
     // NOTE: not sure about this, I think a [dynamic][dynamic]int array
     // would be better, then we just store the positions of only the trees
-    tree_map := matrix[ROWS, COLS]int{}
+    tree_map := [ROWS][COLS]int{}
 
     row := 0
 	for {
@@ -43,7 +43,7 @@ main :: proc() {
 
         for r in line {
             if r == '#' {
-                tree_map[row, col] = 1
+                tree_map[row][col] = 1
             }
             col += 1
         }
@@ -54,12 +54,12 @@ main :: proc() {
 
     for row in 0 ..< ROWS {
         for start_idx in 0 ..< COLS {
-            if start_idx + 1 >= COLS || tree_map[row, start_idx] != 1 {
+            if start_idx + 1 >= COLS || tree_map[row][start_idx] != 1 {
                 continue
             }
             for col in start_idx + 1 ..< COLS {
                 dist := col - start_idx
-                if tree_map[row, col] == 1 && seek_column(tree_map, row, start_idx, dist) && seek_column(tree_map, row, col, dist) {
+                if tree_map[row][col] == 1 && seek_column(tree_map, row, start_idx, dist) && seek_column(tree_map, row, col, dist) {
                     squares += 1
                 }
             } 
@@ -69,10 +69,10 @@ main :: proc() {
     fmt.println("Part 1:", squares)
 }
 
-seek_column :: proc(tree_map: matrix[ROWS, COLS]int, start_row: int, col: int, dist: int) -> bool {
+seek_column :: proc(tree_map: [ROWS][COLS]int, start_row: int, col: int, dist: int) -> bool {
     row := start_row + dist
     if row >= ROWS {
         return false
     }
-    return tree_map[row, col] == 1
+    return tree_map[row][col] == 1
 }
