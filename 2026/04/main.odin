@@ -28,7 +28,7 @@ main :: proc() {
 		}
 
 		if len(colors) == 0 {
-			fmt.printfln("all '?' chars")
+			fmt.printfln("all '?' chars", 1)
 			instruction_count += 1
 			continue
 		}
@@ -37,7 +37,7 @@ main :: proc() {
 
 		// NOTE: all colors match
 		if sum % colors[0] == 0 {
-			fmt.printfln("full match")
+			fmt.printfln("full match", 1)
 			instruction_count += 1
 			continue
 		}
