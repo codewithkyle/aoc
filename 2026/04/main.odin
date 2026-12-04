@@ -1,12 +1,11 @@
 package main
 
 import "core:fmt"
-import "core:math"
 import "core:os"
 import "core:strings"
 
 main :: proc() {
-	data, err := os.read_entire_file("_data.txt", context.allocator)
+	data, err := os.read_entire_file("data.txt", context.allocator)
 	if err != nil {
 		panic("did you forget your data.txt file?")
 	}
@@ -33,17 +32,17 @@ main :: proc() {
 			continue
 		}
 
-		sum := math.sum(colors[:])
+		//sum := math.sum(colors[:])
 
-		// NOTE: all colors match
-		if sum % colors[0] == 0 {
-			fmt.printfln("full match", 1)
-			instruction_count += 1
-			continue
-		}
+		//// NOTE: all colors match
+		//if sum % colors[0] == 0 {
+			//fmt.printfln("full match", 1)
+			//instruction_count += 1
+			//continue
+		//}
 
 
-		trim_line := strings.trim(line, "?")
+		//trim_line := strings.trim(line, "?")
 
 		// NOTE: I think I cracked it? If we trim the '?' off the ends and group
 		// the '?' inbetween valid insructions we can just count the instructions?
@@ -79,44 +78,29 @@ main :: proc() {
 		// our answer of 3 instructions
 		// "?yb??ov?" should be 6 instructions
 		// BUG: "vy" broke this, probs need to handle all letters unique
-		if all_unique(line) {
+		if all_unique(line) && len(colors) == len(line) {
 			fmt.printfln("all unique", len(line))
 			instruction_count += len(line)
 			continue
 		}
 
-		// BUG: "rovo" broke this
-		full_match := false
-		for i in 1 ..< len(trim_line) {
-			key := trim_line[:i]
-			// TODO: loop rest of line to see if everything matches
-			for j := i; j < len(trim_line); j += len(key) {
-				end := j + len(key)
-				if end >= len(trim_line) {
-					//fmt.printfln("overflow", j, end, len(line))
-					end = len(trim_line)
-				}
-				fmt.printfln(key, j, end)
-				window := trim_line[j:end]
-				if window != key && len(window) == len(key) {
-					fmt.printfln("FAIL", key, window, end)
-					break
-				}
-				if pattern_match(key, window) {
-					//fmt.printfln("GOOD", key, window, end)
-					full_match = true
-				}
+		found_match := false
+		for i in 0..<len(line) {
+			if i + 1 >= len(line) {
+				break
 			}
-			if full_match {
-				fmt.printfln("WINDOW", len(key), key)
+			key := line[0:i+1]
+			fmt.printfln("KEY", key)
+			if pattern_match(key, line, colors) {
+				found_match = true
+				fmt.printfln("WINDOW", len(key))
 				instruction_count += len(key)
 				break
 			}
 		}
-
-		if !full_match {
-			fmt.printfln("no pattern", trim_line, len(trim_line))
-			instruction_count += len(trim_line)
+		if !found_match {
+			fmt.printfln("no pattern", len(line))
+			instruction_count += len(line)
 		}
 	}
 
@@ -130,13 +114,39 @@ main :: proc() {
 	fmt.printfln("Part 1", instruction_count)
 }
 
-pattern_match :: proc(key: string, window: string) -> bool {
-	for i in 0 ..< len(key) {
-		if i >= len(window) {
-			continue
+pattern_match :: proc(window: string, line: string, colors: [dynamic]int) -> bool {
+	key := make([]u8, len(window))
+	copy(key, window)
+	for i := 0; i < len(line); i += len(window) {
+		end := i + len(window)
+		if end >= len(line) {
+			end = len(line)
 		}
-		if key[i] != window[i] && key[i] != 63 {
-			return false
+		segment := line[i:end]
+		if len(segment) < len(window) {
+			diff := len(window) - len(segment)
+			fmt.printfln("DIFF", diff)
+			repeat := line[len(window)-diff:len(window)]
+			segment = strings.concatenate({segment, repeat})
+		}
+		fmt.printfln("SEG", segment, i)
+		for j in 0..<len(window) {
+			// NOTE: wildcard in key
+			if key[j] == 63 {
+				for c in colors {
+					if int(segment[j]) == c {
+						key[j] = u8(c)
+						fmt.printfln("wildcard match", c, key)
+						break
+					}
+				}
+			}
+			if segment[j] == 63 {
+				continue
+			}
+			if segment[j] != key[j] {
+				return false
+			}
 		}
 	}
 	return true
