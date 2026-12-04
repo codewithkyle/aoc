@@ -41,19 +41,6 @@ main :: proc() {
 			continue
 		}
 
-		// NOTE: the input "?rv" should become "vr" (2 instructions)
-		if line[0] == 63 && line[1] != line[2] && len(colors) == 2 {
-			instruction_count += 2
-			continue
-		}
-
-
-		// NOTE: the input "o??v???y" should become "ovyvo" (5 instructions)
-		if line[0] != 63 && line[len(line)-1] != 63 {
-			instruction_count += len(colors) + len(colors) - 1
-			continue
-		}
-
 		// TODO: find the missing characters
 		// the input "??bg?v??" should become "bvbg" (4 instructions)
 
@@ -62,7 +49,28 @@ main :: proc() {
 		// take "o??v???y" if we turn it into "o?v?y" that's 5 instructions
 		// take "??bg?v??" if we turn it into "bg?v" that's 4 instructions
 		// take "?rv" if we turn it into "rv" that's 2
-		// then for "rgbrgbrgbr" we can use a sliding window starting at 2 characters
+		if line[0] == 63 && line[len(line)-1] == 63 {
+			trim_line := strings.trim(line, "?")
+			fmt.println(trim_line)
+			temp := 0
+			for j := 0; j < len(trim_line); j += 1 {
+				if trim_line[j] == 63 {
+					for k := j + 1; k < len(trim_line); k += 1 {
+						if trim_line[k] != 63 {
+							j = k
+							temp += 1
+							break
+						}
+					}
+				}
+				temp += 1
+			}
+			fmt.printfln("COMPACT", temp)
+			instruction_count += temp
+		}
+
+		
+		// NOTE: then for "rgbrgbrgbr" we can use a sliding window starting at 2 characters
 		// to see if the entire thing is a pattern so once it hits "rgb" we've gotten
 		// our answer of 3 instructions
 	}
