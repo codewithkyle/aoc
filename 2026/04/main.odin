@@ -21,14 +21,14 @@ main :: proc() {
 		// NOTE: we can index a string in Odin to
 		// get the ASCII code (u8) directly
 		for i in 0..< len(line) {	
-			fmt.printfln("%v", line[i])
+			//fmt.printfln("%v", line[i])
 			if line[i] != 63 { // NOTE: 63 is the ASCII code for '?'
 				append(&colors, int(line[i]))
 			}
 		}
 
 		if len(colors) == 0 {
-			// NOTE: everything was a '?' character
+			fmt.printfln("all '?' chars")
 			instruction_count += 1
 			continue
 		}
@@ -37,6 +37,7 @@ main :: proc() {
 
 		// NOTE: all colors match
 		if sum % colors[0] == 0 {
+			fmt.printfln("full match")
 			instruction_count += 1
 			continue
 		}
@@ -48,13 +49,14 @@ main :: proc() {
 		// the '?' inbetween valid insructions we can just count the instructions?
 		// take "o??v???y" if we turn it into "o?v?y" that's 5 instructions
 		// take "??bg?v??" if we turn it into "bg?v" that's 4 instructions
-		// take "?rv" if we turn it into "rv" that's 2
-		if line[0] == 63 && line[len(line)-1] == 63 {
+		// take "?rv" if we turn it into "rv" that's 2 instructions
+		if len(colors) != len(line) {
 			trim_line := strings.trim(line, "?")
 			fmt.println(trim_line)
 			temp := 0
 			for j := 0; j < len(trim_line); j += 1 {
 				if trim_line[j] == 63 {
+					// NOTE: probably could use regex to swap /\?+/g with "?" but \_(ツ)_/
 					for k := j + 1; k < len(trim_line); k += 1 {
 						if trim_line[k] != 63 {
 							j = k
@@ -67,12 +69,41 @@ main :: proc() {
 			}
 			fmt.printfln("COMPACT", temp)
 			instruction_count += temp
+			continue
 		}
 
 		
 		// NOTE: then for "rgbrgbrgbr" we can use a sliding window starting at 2 characters
 		// to see if the entire thing is a pattern so once it hits "rgb" we've gotten
 		// our answer of 3 instructions
+		if len(colors) == len(line) {
+			for i in 1..<len(line) {
+				key := line[:i]
+				full_match := false
+				// TODO: loop rest of line to see if everything matches
+				for j := i; j < len(line); j += len(key) {
+					end := j + len(key)
+					if end >= len(line) {
+						end = j + (end - len(line) - 1)
+					}
+					//fmt.printfln(key, j, end)
+					window := line[j:end]
+					if window != key && len(window) == len(key) {
+						fmt.printfln("FAIL", key, window, end)
+						break
+					}
+					//fmt.printfln("GOOD", key, window, end)
+					if len(key) + end >= len(line) {
+						full_match = true
+					}
+				}
+				if full_match {
+					fmt.printfln("WINDOW", len(key), key)
+					instruction_count += len(key)
+					break
+				}
+			}
+		}
 	}
 
 	fmt.printfln("Part 1: %v", instruction_count)
