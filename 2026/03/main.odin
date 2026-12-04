@@ -15,13 +15,13 @@ Point :: struct {
 }
 
 CLOCWISE :: matrix[2, 2]int{
-	0, -1,
-	1, 0,
+	0, 1,
+	-1, 0
 }
 
 COUNTER_CLOCWISE :: matrix[2, 2]int{
-	0, 1,
-	-1, 0,
+	0, -1,
+	1, 0
 }
 
 main :: proc() {
@@ -56,7 +56,7 @@ main :: proc() {
 		line = strings.trim_right(line, "\n")
 		col := 0
 
-		fmt.println(line)
+		//fmt.println(line)
 
 		for r in line {
 			if r == '#' {
@@ -104,7 +104,7 @@ main :: proc() {
 	// do row + 1 and col + 1 and start seeking next tree
 	for row in 0 ..< ROWS {
 		for col in 0 ..< COLS {
-			if tree_map[row][col] != 1 && row + 1 >= ROWS && col + 1 >= COLS {
+			if tree_map[row][col] != 1 || row + 1 >= ROWS || col + 1 >= COLS {
 				continue
 			}
 
@@ -115,43 +115,70 @@ main :: proc() {
 
 			dbl_hit_points := make([dynamic]Point)
 			for hit in hits {
-				// NOTE: rotate point -90deg and check cell for hit
-				m := matrix[2, 2]int{
-					row, col,
-					hit.y, hit.x,
-				}
-				rotated_m := m * CLOCWISE
-				fmt.printfln("ROT", hit, rotated_m)
+				//fmt.println("HIT", hit, row, col)
+					
+				dy := hit.y - row
+				dx := hit.x - col
+				//fmt.println("D", dy, dx)
 
-				if rotated_m[1, 0] < 0 ||
-				   rotated_m[1, 0] >= ROWS ||
-				   rotated_m[1, 1] < 0 ||
-				   rotated_m[1, 1] >= COLS {
+				// NOTE: rotate point
+				m := matrix[2, 1]int{
+					dy, dx
+				}
+				rotated_m := CLOCWISE * m
+
+				//fmt.println("ROT", rotated_m)
+
+				dy = rotated_m[0, 0]
+				dx = rotated_m[1, 0]
+
+				x := col + dx
+				y := row + dy
+
+				//fmt.println("POINT", y, x)
+
+				if y < 0 ||
+				   y >= ROWS ||
+				   x < 0 ||
+				   x >= COLS {
 					continue
 				}
 
-				if tree_map[rotated_m[1, 0]][rotated_m[1, 1]] == 1 {
-					append(&dbl_hit_points, Point{x = rotated_m[1, 1], y = rotated_m[1, 0]})
+				if tree_map[y][x] == 1 {
+					//fmt.println("HIT 2", y, x)
+					append(&dbl_hit_points, Point{x, y})
 				}
 			}
 
 			for hit in dbl_hit_points {
-				// NOTE: rotate point 90deg and check for hit
-				m := matrix[2, 2]int{
-					hit.y, hit.x,
-					row, col,
-				}
-				rotated_m := m * COUNTER_CLOCWISE
+				dy := row - hit.y
+				dx := col - hit.x
+				//fmt.println("D2", dy, dx)
 
-				if rotated_m[1, 0] < 0 ||
-				   rotated_m[1, 0] >= ROWS ||
-				   rotated_m[1, 1] < 0 ||
-				   rotated_m[1, 1] >= COLS {
+				// NOTE: rotate point
+				m := matrix[2, 1]int{
+					dy, dx
+				}
+				rotated_m := CLOCWISE * m
+
+				//fmt.println("ROT2", rotated_m)
+
+				dy = rotated_m[0, 0]
+				dx = rotated_m[1, 0]
+
+				x := hit.x + dx
+				y := hit.y + dy
+
+				//fmt.println("POINT2", y, x)
+
+				if y < 0 ||
+				   y >= ROWS ||
+				   x < 0 ||
+				   x >= COLS {
 					continue
 				}
 
-				// NOTE: 3rd hit makes a square
-				if tree_map[rotated_m[1, 0]][rotated_m[1, 1]] == 1 {
+				if tree_map[y][x] == 1 {
 					squares += 1
 				}
 			}
