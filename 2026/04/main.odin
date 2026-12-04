@@ -42,9 +42,18 @@ main :: proc() {
 			continue
 		}
 
+		// NOTE: the input "?rv" should become "vr" (2 instructions)
+		if line[0] == 63 && line[1] != line[2] && len(colors) == 2 {
+			fmt.printfln("Hit 2 swap pattern", line)
+			instruction_count += 2
+			continue
+		}
+
+		// -------- Everything above should be a hack for the simpler calculations
+
 		// TODO: find the missing characters
-		// the input "?rv" should become "vr" (2 instructions)
 		// the input "o??v???y" should become "ovyvo" (5 instructions)
+		// the input "??bg?v??" should become "bvbg" (4 instructions)
 	}
 
 	fmt.printfln("Part 1: %v", instruction_count)
