@@ -57,9 +57,14 @@ main :: proc() {
 		// TODO: find the missing characters
 		// the input "??bg?v??" should become "bvbg" (4 instructions)
 
-		// NOTE: I think for this we can trim the '?' characters. Then we could
-		// try every possible color in the '?' gap and test to see if it 
-		// repeats with the known values hitting from the OG line?
+		// NOTE: I think I cracked it? If we trim the '?' off the ends and group
+		// the '?' inbetween valid insructions we can just count the instructions?
+		// take "o??v???y" if we turn it into "o?v?y" that's 5 instructions
+		// take "??bg?v??" if we turn it into "bg?v" that's 4 instructions
+		// take "?rv" if we turn it into "rv" that's 2
+		// then for "rgbrgbrgbr" we can use a sliding window starting at 2 characters
+		// to see if the entire thing is a pattern so once it hits "rgb" we've gotten
+		// our answer of 3 instructions
 	}
 
 	fmt.printfln("Part 1: %v", instruction_count)
