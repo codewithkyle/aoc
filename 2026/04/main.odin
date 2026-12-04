@@ -77,7 +77,7 @@ main :: proc() {
 			// BUG: "vy" broke this, probs need to handle all letters unique
 			if all_unique(line) {
 				fmt.printfln("all unique")
-				instruction_count += len(line)
+				//instruction_count += len(line)
 				continue
 			}
 
@@ -89,17 +89,17 @@ main :: proc() {
 				for j := i; j < len(line); j += len(key) {
 					end := j + len(key)
 					if end > len(line) {
-						fmt.printfln("overflow", j, end, len(line))
+						//fmt.printfln("overflow", j, end, len(line))
 						end = j + (end - len(line) - 1)
 					}
-					fmt.printfln(key, j, end)
+					//fmt.printfln(key, j, end)
 					window := line[j:end]
 					if window != key && len(window) == len(key) {
-						fmt.printfln("FAIL", key, window, end)
+						//fmt.printfln("FAIL", key, window, end)
 						break
 					}
 					if pattern_match(key, window) {
-						fmt.printfln("GOOD", key, window, end)
+						//fmt.printfln("GOOD", key, window, end)
 						full_match = true
 					}
 				}
@@ -112,11 +112,18 @@ main :: proc() {
 
 			if !full_match {
 				fmt.printfln("no pattern?", line)
-				instruction_count += len(line)
+				//instruction_count += len(line)
 			}
 		}
 	}
 
+	// 8467 was to high, need to find something to compress
+	// 8451 was to high
+	// 8307 was to high
+	// ignoring the "vy" and "rovo" cases still was too high
+	// but without those cases we match the sample... I don't
+	// think it's the new edge cases from the actual data because
+	// when they're skipped the answer _should_ have been "to low"
 	fmt.printfln("Part 1: %v", instruction_count)
 }	
 
