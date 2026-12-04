@@ -6,7 +6,7 @@ import "core:os"
 import "core:strings"
 
 main :: proc() {
-	data, err := os.read_entire_file("data.txt", context.allocator)
+	data, err := os.read_entire_file("_data.txt", context.allocator)
 	if err != nil {
 		panic("did you forget your data.txt file?")
 	}
@@ -77,6 +77,13 @@ main :: proc() {
 		// to see if the entire thing is a pattern so once it hits "rgb" we've gotten
 		// our answer of 3 instructions
 		if len(colors) == len(line) {
+			// BUG: "vy" broke this, probs need to handle all letters unique
+			if all_unique(line) {
+				fmt.printfln("all unique")
+				instruction_count += len(line)
+				continue
+			}
+
 			for i in 1..<len(line) {
 				key := line[:i]
 				full_match := false
@@ -108,3 +115,14 @@ main :: proc() {
 
 	fmt.printfln("Part 1: %v", instruction_count)
 }	
+
+all_unique :: proc(line: string) -> bool {
+    for i in 0..<len(line) {
+        for j in i + 1 ..< len(line) {
+            if line[i] == line[j] {
+                return false
+            }
+        }
+    }
+    return true
+}
