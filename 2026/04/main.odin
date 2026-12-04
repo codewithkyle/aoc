@@ -42,9 +42,6 @@ main :: proc() {
 			continue
 		}
 
-		// TODO: find the missing characters
-		// the input "??bg?v??" should become "bvbg" (4 instructions)
-
 		// NOTE: I think I cracked it? If we trim the '?' off the ends and group
 		// the '?' inbetween valid insructions we can just count the instructions?
 		// take "o??v???y" if we turn it into "o?v?y" that's 5 instructions
@@ -84,23 +81,25 @@ main :: proc() {
 				continue
 			}
 
+			// BUG: "rovo" broke this
+			full_match := false
 			for i in 1..<len(line) {
 				key := line[:i]
-				full_match := false
 				// TODO: loop rest of line to see if everything matches
 				for j := i; j < len(line); j += len(key) {
 					end := j + len(key)
-					if end >= len(line) {
+					if end > len(line) {
+						fmt.printfln("overflow", j, end, len(line))
 						end = j + (end - len(line) - 1)
 					}
-					//fmt.printfln(key, j, end)
+					fmt.printfln(key, j, end)
 					window := line[j:end]
 					if window != key && len(window) == len(key) {
 						fmt.printfln("FAIL", key, window, end)
 						break
 					}
-					//fmt.printfln("GOOD", key, window, end)
-					if len(key) + end >= len(line) {
+					if pattern_match(key, window) {
+						fmt.printfln("GOOD", key, window, end)
 						full_match = true
 					}
 				}
@@ -110,11 +109,28 @@ main :: proc() {
 					break
 				}
 			}
+
+			if !full_match {
+				fmt.printfln("no pattern?", line)
+				instruction_count += len(line)
+			}
 		}
 	}
 
 	fmt.printfln("Part 1: %v", instruction_count)
 }	
+
+pattern_match :: proc(key: string, window: string) -> bool {
+	for i in 0..<len(key) {
+		if i >= len(window) {
+			continue
+		}
+		if key[i] != window[i] {
+			return false
+		}
+	}
+	return true
+}
 
 all_unique :: proc(line: string) -> bool {
     for i in 0..<len(line) {
