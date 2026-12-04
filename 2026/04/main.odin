@@ -1,7 +1,7 @@
 package main
 
-import "core:math"
 import "core:fmt"
+import "core:math"
 import "core:os"
 import "core:strings"
 
@@ -20,9 +20,9 @@ main :: proc() {
 		colors := [dynamic]int{}
 		// NOTE: we can index a string in Odin to
 		// get the ASCII code (u8) directly
-		for i in 0..< len(line) {	
+		for i in 0 ..< len(line) {
 			//fmt.printfln("%v", line[i])
-			if line[i] != 63 { // NOTE: 63 is the ASCII code for '?'
+			if line[i] != 63 { 	// NOTE: 63 is the ASCII code for '?'
 				append(&colors, int(line[i]))
 			}
 		}
@@ -42,78 +42,81 @@ main :: proc() {
 			continue
 		}
 
+
+		trim_line := strings.trim(line, "?")
+
 		// NOTE: I think I cracked it? If we trim the '?' off the ends and group
 		// the '?' inbetween valid insructions we can just count the instructions?
 		// take "o??v???y" if we turn it into "o?v?y" that's 5 instructions
 		// take "??bg?v??" if we turn it into "bg?v" that's 4 instructions
 		// take "?rv" if we turn it into "rv" that's 2 instructions
-		if len(colors) != len(line) {
-			trim_line := strings.trim(line, "?")
-			fmt.println(trim_line)
-			temp := 0
-			for j := 0; j < len(trim_line); j += 1 {
-				if trim_line[j] == 63 {
-					// NOTE: probably could use regex to swap /\?+/g with "?" but \_(ツ)_/
-					for k := j + 1; k < len(trim_line); k += 1 {
-						if trim_line[k] != 63 {
-							j = k
-							temp += 1
-							break
-						}
-					}
-				}
-				temp += 1
-			}
-			fmt.printfln("COMPACT", temp)
-			instruction_count += temp
-			continue
-		}
+		//if len(colors) != len(line) && line[len(line)-1] != 63 {
+			//fmt.println(trim_line)
+			//temp := 0
+			//for j := 0; j < len(trim_line); j += 1 {
+				//if trim_line[j] == 63 {
+					//// NOTE: probably could use regex to swap /\?+/g with "?" but \_(ツ)_/
+					//for k := j + 1; k < len(trim_line); k += 1 {
+						//if trim_line[k] != 63 {
+							//if k > j + 1 {
+								//temp += 1
+							//}
+							//j = k
+							//break
+						//}
+					//}
+				//}
+				//temp += 1
+			//}
+			//fmt.printfln("COMPACT", temp)
+			//instruction_count += temp
+			//continue
+		//}
 
-		
+
 		// NOTE: then for "rgbrgbrgbr" we can use a sliding window starting at 2 characters
 		// to see if the entire thing is a pattern so once it hits "rgb" we've gotten
 		// our answer of 3 instructions
-		if len(colors) == len(line) {
-			// BUG: "vy" broke this, probs need to handle all letters unique
-			if all_unique(line) {
-				fmt.printfln("all unique")
-				//instruction_count += len(line)
-				continue
-			}
+		// "?yb??ov?" should be 6 instructions
+		// BUG: "vy" broke this, probs need to handle all letters unique
+		if all_unique(line) {
+			fmt.printfln("all unique", len(line))
+			instruction_count += len(line)
+			continue
+		}
 
-			// BUG: "rovo" broke this
-			full_match := false
-			for i in 1..<len(line) {
-				key := line[:i]
-				// TODO: loop rest of line to see if everything matches
-				for j := i; j < len(line); j += len(key) {
-					end := j + len(key)
-					if end > len(line) {
-						//fmt.printfln("overflow", j, end, len(line))
-						end = j + (end - len(line) - 1)
-					}
-					//fmt.printfln(key, j, end)
-					window := line[j:end]
-					if window != key && len(window) == len(key) {
-						//fmt.printfln("FAIL", key, window, end)
-						break
-					}
-					if pattern_match(key, window) {
-						//fmt.printfln("GOOD", key, window, end)
-						full_match = true
-					}
+		// BUG: "rovo" broke this
+		full_match := false
+		for i in 1 ..< len(trim_line) {
+			key := trim_line[:i]
+			// TODO: loop rest of line to see if everything matches
+			for j := i; j < len(trim_line); j += len(key) {
+				end := j + len(key)
+				if end >= len(trim_line) {
+					//fmt.printfln("overflow", j, end, len(line))
+					end = len(trim_line)
 				}
-				if full_match {
-					fmt.printfln("WINDOW", len(key), key)
-					instruction_count += len(key)
+				fmt.printfln(key, j, end)
+				window := trim_line[j:end]
+				if window != key && len(window) == len(key) {
+					fmt.printfln("FAIL", key, window, end)
 					break
 				}
+				if pattern_match(key, window) {
+					//fmt.printfln("GOOD", key, window, end)
+					full_match = true
+				}
 			}
+			if full_match {
+				fmt.printfln("WINDOW", len(key), key)
+				instruction_count += len(key)
+				break
+			}
+		}
 
-			if !full_match {
-				fmt.printfln("no pattern?", line)
-				//instruction_count += len(line)
-			}
+		if !full_match {
+			fmt.printfln("no pattern", trim_line, len(trim_line))
+			instruction_count += len(trim_line)
 		}
 	}
 
@@ -124,15 +127,15 @@ main :: proc() {
 	// but without those cases we match the sample... I don't
 	// think it's the new edge cases from the actual data because
 	// when they're skipped the answer _should_ have been "to low"
-	fmt.printfln("Part 1: %v", instruction_count)
-}	
+	fmt.printfln("Part 1", instruction_count)
+}
 
 pattern_match :: proc(key: string, window: string) -> bool {
-	for i in 0..<len(key) {
+	for i in 0 ..< len(key) {
 		if i >= len(window) {
 			continue
 		}
-		if key[i] != window[i] {
+		if key[i] != window[i] && key[i] != 63 {
 			return false
 		}
 	}
@@ -140,12 +143,12 @@ pattern_match :: proc(key: string, window: string) -> bool {
 }
 
 all_unique :: proc(line: string) -> bool {
-    for i in 0..<len(line) {
-        for j in i + 1 ..< len(line) {
-            if line[i] == line[j] {
-                return false
-            }
-        }
-    }
-    return true
+	for i in 0 ..< len(line) {
+		for j in i + 1 ..< len(line) {
+			if line[i] == line[j] {
+				return false
+			}
+		}
+	}
+	return true
 }
