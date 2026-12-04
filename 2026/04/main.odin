@@ -34,7 +34,6 @@ main :: proc() {
 		}
 
 		sum := math.sum(colors[:])
-		fmt.printfln("SUM:", sum, colors)
 
 		// NOTE: all colors match
 		if sum % colors[0] == 0 {
@@ -44,16 +43,23 @@ main :: proc() {
 
 		// NOTE: the input "?rv" should become "vr" (2 instructions)
 		if line[0] == 63 && line[1] != line[2] && len(colors) == 2 {
-			fmt.printfln("Hit 2 swap pattern", line)
 			instruction_count += 2
 			continue
 		}
 
-		// -------- Everything above should be a hack for the simpler calculations
+
+		// NOTE: the input "o??v???y" should become "ovyvo" (5 instructions)
+		if line[0] != 63 && line[len(line)-1] != 63 {
+			instruction_count += len(colors) + len(colors) - 1
+			continue
+		}
 
 		// TODO: find the missing characters
-		// the input "o??v???y" should become "ovyvo" (5 instructions)
 		// the input "??bg?v??" should become "bvbg" (4 instructions)
+
+		// NOTE: I think for this we can trim the '?' characters. Then we could
+		// try every possible color in the '?' gap and test to see if it 
+		// repeats with the known values hitting from the OG line?
 	}
 
 	fmt.printfln("Part 1: %v", instruction_count)
