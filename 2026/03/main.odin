@@ -5,7 +5,9 @@ import "core:fmt"
 import "core:os"
 import "core:strings"
 
-// :'( Odin's matrix is hard capped at 64 rows x cols
+// NOTE: :'( Odin's matrix is hard capped at 64 rows x cols
+// so we gotta switch to [][]int
+// edit: it was fine
 ROWS :: 141
 COLS :: 141
 
@@ -14,11 +16,17 @@ Point :: struct {
 	y: int,
 }
 
+// NOTE: in math clockwise is -90deg
+// and counter clockwise is +90deg
+// this is for a standard axes of x right and y up
+// my grid is x right and y down it holds because
+// we use (y, x) for our vectors. Either one would
+// flip the direction but both together create a
+// cancel out combo.
 CLOCWISE :: matrix[2, 2]int{
 	0, 1,
 	-1, 0
 }
-
 COUNTER_CLOCWISE :: matrix[2, 2]int{
 	0, -1,
 	1, 0
@@ -116,12 +124,17 @@ main :: proc() {
 			dbl_hit_points := make([dynamic]Point)
 			for hit in hits {
 				//fmt.println("HIT", hit, row, col)
-					
+				
+				// NOTE: [dy, dx] = point - pivot_point
+				// this produces a displacement vector
 				dy := hit.y - row
 				dx := hit.x - col
 				//fmt.println("D", dy, dx)
 
-				// NOTE: rotate point
+				// NOTE: rotate the displacement vector
+				// 90deg clockwise. We're swinging our
+				// directional vector from p1 -> p2 and
+				// swinging it to find p3
 				m := matrix[2, 1]int{
 					dy, dx
 				}
@@ -129,9 +142,11 @@ main :: proc() {
 
 				//fmt.println("ROT", rotated_m)
 
+				// NOTE: applying the rotated vector
+				// produces the expected point for the
+				// next tree
 				dy = rotated_m[0, 0]
 				dx = rotated_m[1, 0]
-
 				x := col + dx
 				y := row + dy
 
@@ -150,12 +165,15 @@ main :: proc() {
 				}
 			}
 
+			// NOTE: then we run it back
 			for hit in dbl_hit_points {
 				dy := row - hit.y
 				dx := col - hit.x
 				//fmt.println("D2", dy, dx)
 
-				// NOTE: rotate point
+				// NOTE: We use clockwise again
+				// because our direction vector is p3 -> p1
+				// and to swing it to p4 we need to go clockwise
 				m := matrix[2, 1]int{
 					dy, dx
 				}
