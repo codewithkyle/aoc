@@ -30,7 +30,9 @@ main :: proc() {
 	}
 	defer delete(data, context.allocator)
 
-	input := strings.split(strings.trim_space(string(data)), " ")
+	// NOTE: switched to fields() because split() could break on
+	// dbl new lines which would cause clean[0] indexing to panic
+	input := strings.fields(strings.trim_space(string(data)))
 	defer delete(input)
 	ops := make([]Operations, len(input))
 	defer delete(ops)
@@ -103,7 +105,7 @@ calc :: proc(p1: int, b2: Operations) -> int {
 	buf: [4]byte
 	str := strconv.write_int(buf[:], i64(p1), 10)
 	scratch_buf: [8]byte
-	fmt.println("Processing", result, str, b2)
+	//fmt.println("Processing", result, str, b2)
 	switch b2.Op {
 	case .Number:
 		s := strconv.write_int(scratch_buf[:], i64(b2.Values[0]), 10)
@@ -179,15 +181,24 @@ parse_operations :: proc(input: []string, ops: []Operations) {
 }
 
 ascii_u8_to_int :: proc(input: u8) -> int {
-	r := rune(input)
-	buf, n := utf8.encode_rune(r)
-	str := string(buf[:n])
-	out, _ := strconv.parse_int(str)
-	return out
+	//r := rune(input)
+	//buf, n := utf8.encode_rune(r)
+	//str := string(buf[:n])
+	//out, _ := strconv.parse_int(str)
+
+	// NOTE: the better way
+	// since it's ascii we can just subtract the value
+	// from '0' then cast to an int
+	return int(input - '0')
 }
 
 int_to_ascii_u8 :: proc(input: int) -> u8 {
-	buf: [4]byte
-	str := strconv.write_int(buf[:], i64(input), 10)
-	return str[0]
+	//buf: [4]byte
+	//str := strconv.write_int(buf[:], i64(input), 10)
+	//return str[0]
+
+	// NOTE: the better way
+	// since it's ascii we can just convert the input
+	// to a u8 and add '0'
+	return u8(input) + '0'
 }
