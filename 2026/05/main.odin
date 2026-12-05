@@ -35,6 +35,39 @@ main :: proc() {
 	defer delete(ops)
 	parse_operations(input, ops)
 
+	part_1(ops)
+	part_2(ops)
+}
+
+part_2 :: proc(ops: []Operations) {
+	results := [dynamic]int{}
+	append(&results, 0)
+
+	// NOTE: track the uniques so we can do O(1)
+	// instead of a slice.contains O(n) lookup
+	key := [10000]bool{}
+
+	// NOTE: new valid results grow the array so 
+	// they can be checked later against the buttons
+	for input in results {
+		for op in ops {
+			result := calc(input, op)
+
+			// NOTE: track only the valid results we still need
+			// to explore in future iters
+			if result > 0 && result <= 9999 && !key[result] {
+				//fmt.println("FOUND", result)
+				key[result] = true
+				append(&results, result)
+			}
+		}
+	}
+
+	sum := math.sum(results[:])
+	fmt.println("Part 2:", sum)
+}
+
+part_1 :: proc(ops: []Operations) {
 	results := [dynamic]int{}
 	for b1 in ops {
 		b1_result := calc(0, b1)
@@ -65,7 +98,7 @@ calc :: proc(p1: int, b2: Operations) -> int {
 	result := p1
 	buf: [4]byte
 	str := strconv.write_int(buf[:], i64(p1), 10)
-	scratch_buf: [4]byte
+	scratch_buf: [8]byte
 	fmt.println("Processing", result, str, b2)
 	switch b2.Op {
 	case .Number:
@@ -97,7 +130,7 @@ calc :: proc(p1: int, b2: Operations) -> int {
 		}
 		str = string(str_slice)
 		result, _ = strconv.parse_int(str)
-		//fmt.println("swap", result, str)
+	//fmt.println("swap", result, str)
 	case .Back:
 		str_slice := make([]u8, len(str) - 1, context.temp_allocator)
 		copy(str_slice, str)
