@@ -11,9 +11,47 @@ main :: proc() {
 	}
 	defer delete(data, context.allocator)
 
+	part_1(&data)
+
+	part_2(&data)
+}
+
+part_2 :: proc(data: ^[]byte) {
+	line, ok := strings.remove_all(string(data^), "\n")
+	if !ok {
+		panic("wtf?")
+	}
+	fmt.printfln(line)
+
+	colors := [6]int{114, 111, 121, 103, 98, 118}
 	instruction_count := 0
 
-	it := string(data)
+	found_match := false
+	for i in 0 ..< len(line) {
+		if i + 1 >= len(line) {
+			break
+		}
+		key := line[0:i + 1]
+		fmt.printfln("KEY", key)
+		if pattern_match(key, line, colors[:]) {
+			found_match = true
+			fmt.printfln("WINDOW", len(key))
+			instruction_count = len(key)
+			break
+		}
+	}
+	if !found_match {
+		fmt.printfln("no pattern", len(line))
+		instruction_count = len(line)
+	}
+
+	fmt.printfln("Part 2:", instruction_count)
+}
+
+part_1 :: proc(data: ^[]byte) {
+	instruction_count := 0
+
+	it := string(data^)
 	for line in strings.split_lines_iterator(&it) {
 		fmt.printfln(line)
 		colors := [dynamic]int{}
@@ -36,9 +74,9 @@ main :: proc() {
 
 		//// NOTE: all colors match
 		//if sum % colors[0] == 0 {
-			//fmt.printfln("full match", 1)
-			//instruction_count += 1
-			//continue
+		//fmt.printfln("full match", 1)
+		//instruction_count += 1
+		//continue
 		//}
 
 
@@ -50,26 +88,26 @@ main :: proc() {
 		// take "??bg?v??" if we turn it into "bg?v" that's 4 instructions
 		// take "?rv" if we turn it into "rv" that's 2 instructions
 		//if len(colors) != len(line) && line[len(line)-1] != 63 {
-			//fmt.println(trim_line)
-			//temp := 0
-			//for j := 0; j < len(trim_line); j += 1 {
-				//if trim_line[j] == 63 {
-					//// NOTE: probably could use regex to swap /\?+/g with "?" but \_(ツ)_/
-					//for k := j + 1; k < len(trim_line); k += 1 {
-						//if trim_line[k] != 63 {
-							//if k > j + 1 {
-								//temp += 1
-							//}
-							//j = k
-							//break
-						//}
-					//}
-				//}
-				//temp += 1
-			//}
-			//fmt.printfln("COMPACT", temp)
-			//instruction_count += temp
-			//continue
+		//fmt.println(trim_line)
+		//temp := 0
+		//for j := 0; j < len(trim_line); j += 1 {
+		//if trim_line[j] == 63 {
+		//// NOTE: probably could use regex to swap /\?+/g with "?" but \_(ツ)_/
+		//for k := j + 1; k < len(trim_line); k += 1 {
+		//if trim_line[k] != 63 {
+		//if k > j + 1 {
+		//temp += 1
+		//}
+		//j = k
+		//break
+		//}
+		//}
+		//}
+		//temp += 1
+		//}
+		//fmt.printfln("COMPACT", temp)
+		//instruction_count += temp
+		//continue
 		//}
 
 
@@ -85,13 +123,13 @@ main :: proc() {
 		}
 
 		found_match := false
-		for i in 0..<len(line) {
+		for i in 0 ..< len(line) {
 			if i + 1 >= len(line) {
 				break
 			}
-			key := line[0:i+1]
+			key := line[0:i + 1]
 			fmt.printfln("KEY", key)
-			if pattern_match(key, line, colors) {
+			if pattern_match(key, line, colors[:]) {
 				found_match = true
 				fmt.printfln("WINDOW", len(key))
 				instruction_count += len(key)
@@ -114,7 +152,7 @@ main :: proc() {
 	fmt.printfln("Part 1", instruction_count)
 }
 
-pattern_match :: proc(window: string, line: string, colors: [dynamic]int) -> bool {
+pattern_match :: proc(window: string, line: string, colors: []int) -> bool {
 	key := make([]u8, len(window))
 	copy(key, window)
 	for i := 0; i < len(line); i += len(window) {
@@ -126,11 +164,11 @@ pattern_match :: proc(window: string, line: string, colors: [dynamic]int) -> boo
 		if len(segment) < len(window) {
 			diff := len(window) - len(segment)
 			fmt.printfln("DIFF", diff)
-			repeat := line[len(window)-diff:len(window)]
+			repeat := line[len(window) - diff:len(window)]
 			segment = strings.concatenate({segment, repeat})
 		}
 		fmt.printfln("SEG", segment, i)
-		for j in 0..<len(window) {
+		for j in 0 ..< len(window) {
 			// NOTE: wildcard in key
 			if key[j] == 63 {
 				for c in colors {
