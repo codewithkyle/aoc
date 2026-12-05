@@ -1,7 +1,8 @@
 package main
 
-import "core:math"
+import "core:slice"
 import "core:fmt"
+import "core:math"
 import "core:os"
 import "core:strconv"
 import "core:strings"
@@ -21,10 +22,10 @@ Operations :: struct {
 	Values: [2]int,
 }
 
-BUTTON_COUNT :: 6
+BUTTON_COUNT :: 9
 
 main :: proc() {
-	data, err := os.read_entire_file("temp.txt", context.allocator)
+	data, err := os.read_entire_file("data.txt", context.allocator)
 	if err != nil {
 		panic("did you forget your data.txt file?")
 	}
@@ -39,36 +40,40 @@ main :: proc() {
 			continue
 		}
 
-		result := b1.Values[0]
-		buf: [4]byte
-		str := strconv.write_int(buf[:], i64(b1.Values[0]), 10)
+		b1_result := b1.Values[0]
+		b1_buf: [4]byte
+		b1_str := strconv.write_int(b1_buf[:], i64(b1.Values[0]), 10)
 		append(&results, b1.Values[0])
+		fmt.println("RESULT 1:", b1_result, b1_str, b1)
 
 		for b2 in ops {
-			result, str = calc(result, str, b2)
-			append(&results, result)
+			b2_result := calc(b1_result, b1_str, b2)
+			b2_buf: [4]byte
+			b2_str := strconv.write_int(b2_buf[:], i64(b2_result), 10)
+			append(&results, b2_result)
+			fmt.println("RESULT 2:", b2_result, b2_str, b1, b2)
 
 			for b3 in ops {
-				result, str = calc(result, str, b3)
-				append(&results, result)
-
-				fmt.println("RESULT:", result, str, b1, b2, b3)
-
-				// NOTE: reset
-				result = b1.Values[0]
-				str = strconv.write_int(buf[:], i64(b1.Values[0]), 10)
+				b3_result := calc(b2_result, b2_str, b3)
+				b3_buf: [4]byte
+				b3_str := strconv.write_int(b3_buf[:], i64(b3_result), 10)
+				append(&results, b3_result)
+				fmt.println("RESULT 3:", b3_result, b3_str, b1, b2, b3)
 			}
 		}
 	}
 
 	// TODO: sum all possible combo result values
-	sum := math.sum(results[:])
+	slice.sort(results[:])
+	distinct_results := slice.unique(results[:])
+	sum := math.sum(distinct_results[:])
 	fmt.println("Part 1:", sum)
 }
 
-calc :: proc(p1: int, p2: string, b2: Operations) -> (int, string) {
+calc :: proc(p1: int, p2: string, b2: Operations) -> int {
 	result := p1
-	str := p2
+	str := strings.clone(p2)
+	defer delete(str, context.allocator)
 	fmt.println("Processing", result, str, b2)
 	switch b2.Op {
 	case .Number:
@@ -76,22 +81,22 @@ calc :: proc(p1: int, p2: string, b2: Operations) -> (int, string) {
 		s := strconv.write_int(buf[:], i64(b2.Values[0]), 10)
 		str = strings.concatenate({str, s})
 		result, _ = strconv.parse_int(str)
-		//fmt.println("num", result, str)
+	//fmt.println("num", result, str)
 	case .Mult:
 		result *= b2.Values[0]
 		buf: [4]byte
 		str = strconv.write_int(buf[:], i64(result), 10)
-		//fmt.println("mult", result, str)
+	//fmt.println("mult", result, str)
 	case .Divide:
 		result /= b2.Values[0]
 		buf: [4]byte
 		str = strconv.write_int(buf[:], i64(result), 10)
-		//fmt.println("divide", result, str)
+	//fmt.println("divide", result, str)
 	case .Octal:
 		buf: [4]byte
 		str = strconv.write_int(buf[:], i64(result), 8)
 		result, _ = strconv.parse_int(str)
-		//fmt.println("oct", result, str)
+	//fmt.println("oct", result, str)
 	case .Replace:
 		//fmt.printfln("swapping %v with %v in %v", b2.Values[0], b2.Values[1], str)
 		str_slice := make([]u8, len(str))
@@ -104,20 +109,20 @@ calc :: proc(p1: int, p2: string, b2: Operations) -> (int, string) {
 		}
 		str = string(str_slice)
 		result, _ = strconv.parse_int(str)
-		//fmt.println("swap", result, str)
+	//fmt.println("swap", result, str)
 	case .Back:
 		str_slice := make([]u8, len(str) - 1)
 		copy(str_slice, str)
 		str = string(str_slice)
 		result, _ = strconv.parse_int(str)
-		//fmt.println("back", result, str)
+	//fmt.println("back", result, str)
 	}
 
 	// NOTE: make sure we're in sync
 	temp, _ := strconv.parse_int(str)
 	assert(temp == result)
 
-	return result, str
+	return result
 }
 
 parse_operations :: proc(input: []string) -> [BUTTON_COUNT]Operations {
