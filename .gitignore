@@ -1,3 +1,8 @@
+# Ignore all files without an extension (like Odin Linux/macOS binaries)
+*
+!*.*
+!*/
+
 main
 *.txt
 ols.json
