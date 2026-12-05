@@ -1,9 +1,9 @@
 package main
 
-import "core:slice"
 import "core:fmt"
 import "core:math"
 import "core:os"
+import "core:slice"
 import "core:strconv"
 import "core:strings"
 import "core:unicode/utf8"
@@ -22,7 +22,6 @@ Operations :: struct {
 	Values: [2]int,
 }
 
-BUTTON_COUNT :: 9
 
 main :: proc() {
 	data, err := os.read_entire_file("data.txt", context.allocator)
@@ -32,33 +31,25 @@ main :: proc() {
 	defer delete(data, context.allocator)
 
 	input := strings.split(strings.trim_space(string(data)), " ")
-	ops := parse_operations(input)
+	ops := make([]Operations, len(input))
+	defer delete(ops)
+	parse_operations(input, ops)
 
 	results := [dynamic]int{}
 	for b1 in ops {
-		if b1.Op != .Number {
-			continue
-		}
-
-		b1_result := b1.Values[0]
-		b1_buf: [4]byte
-		b1_str := strconv.write_int(b1_buf[:], i64(b1.Values[0]), 10)
-		append(&results, b1.Values[0])
-		fmt.println("RESULT 1:", b1_result, b1_str, b1)
+		b1_result := calc(0, b1)
+		append(&results, b1_result)
+		//fmt.println("RESULT 1:", b1_result, b1)
 
 		for b2 in ops {
-			b2_result := calc(b1_result, b1_str, b2)
-			b2_buf: [4]byte
-			b2_str := strconv.write_int(b2_buf[:], i64(b2_result), 10)
+			b2_result := calc(b1_result, b2)
 			append(&results, b2_result)
-			fmt.println("RESULT 2:", b2_result, b2_str, b1, b2)
+			//fmt.println("RESULT 2:", b2_result, b1, b2)
 
 			for b3 in ops {
-				b3_result := calc(b2_result, b2_str, b3)
-				b3_buf: [4]byte
-				b3_str := strconv.write_int(b3_buf[:], i64(b3_result), 10)
+				b3_result := calc(b2_result, b3)
 				append(&results, b3_result)
-				fmt.println("RESULT 3:", b3_result, b3_str, b1, b2, b3)
+				//fmt.println("RESULT 3:", b3_result, b1, b2, b3)
 			}
 		}
 	}
@@ -70,36 +61,33 @@ main :: proc() {
 	fmt.println("Part 1:", sum)
 }
 
-calc :: proc(p1: int, p2: string, b2: Operations) -> int {
+calc :: proc(p1: int, b2: Operations) -> int {
 	result := p1
-	str := strings.clone(p2)
-	defer delete(str, context.allocator)
+	buf: [4]byte
+	str := strconv.write_int(buf[:], i64(p1), 10)
+	scratch_buf: [4]byte
 	fmt.println("Processing", result, str, b2)
 	switch b2.Op {
 	case .Number:
-		buf: [4]byte
-		s := strconv.write_int(buf[:], i64(b2.Values[0]), 10)
+		s := strconv.write_int(scratch_buf[:], i64(b2.Values[0]), 10)
 		str = strings.concatenate({str, s})
 		result, _ = strconv.parse_int(str)
 	//fmt.println("num", result, str)
 	case .Mult:
 		result *= b2.Values[0]
-		buf: [4]byte
-		str = strconv.write_int(buf[:], i64(result), 10)
+		str = strconv.write_int(scratch_buf[:], i64(result), 10)
 	//fmt.println("mult", result, str)
 	case .Divide:
 		result /= b2.Values[0]
-		buf: [4]byte
-		str = strconv.write_int(buf[:], i64(result), 10)
+		str = strconv.write_int(scratch_buf[:], i64(result), 10)
 	//fmt.println("divide", result, str)
 	case .Octal:
-		buf: [4]byte
-		str = strconv.write_int(buf[:], i64(result), 8)
+		str = strconv.write_int(scratch_buf[:], i64(result), 8)
 		result, _ = strconv.parse_int(str)
 	//fmt.println("oct", result, str)
 	case .Replace:
 		//fmt.printfln("swapping %v with %v in %v", b2.Values[0], b2.Values[1], str)
-		str_slice := make([]u8, len(str))
+		str_slice := make([]u8, len(str), context.temp_allocator)
 		copy(str_slice, str)
 		for i in 0 ..< len(str_slice) {
 			value := ascii_u8_to_int(str[i])
@@ -109,9 +97,9 @@ calc :: proc(p1: int, p2: string, b2: Operations) -> int {
 		}
 		str = string(str_slice)
 		result, _ = strconv.parse_int(str)
-	//fmt.println("swap", result, str)
+		//fmt.println("swap", result, str)
 	case .Back:
-		str_slice := make([]u8, len(str) - 1)
+		str_slice := make([]u8, len(str) - 1, context.temp_allocator)
 		copy(str_slice, str)
 		str = string(str_slice)
 		result, _ = strconv.parse_int(str)
@@ -122,11 +110,11 @@ calc :: proc(p1: int, p2: string, b2: Operations) -> int {
 	temp, _ := strconv.parse_int(str)
 	assert(temp == result)
 
+	free_all(context.temp_allocator)
 	return result
 }
 
-parse_operations :: proc(input: []string) -> [BUTTON_COUNT]Operations {
-	ops := [BUTTON_COUNT]Operations{}
+parse_operations :: proc(input: []string, ops: []Operations) {
 	idx := 0
 	for raw in input {
 		clean := strings.trim_right(strings.trim_left(raw, "["), "]")
@@ -151,7 +139,6 @@ parse_operations :: proc(input: []string) -> [BUTTON_COUNT]Operations {
 		}
 		idx += 1
 	}
-	return ops
 }
 
 ascii_u8_to_int :: proc(input: u8) -> int {
