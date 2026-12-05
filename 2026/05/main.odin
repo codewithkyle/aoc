@@ -31,6 +31,7 @@ main :: proc() {
 	defer delete(data, context.allocator)
 
 	input := strings.split(strings.trim_space(string(data)), " ")
+	defer delete(input)
 	ops := make([]Operations, len(input))
 	defer delete(ops)
 	parse_operations(input, ops)
@@ -42,12 +43,13 @@ main :: proc() {
 part_2 :: proc(ops: []Operations) {
 	results := [dynamic]int{}
 	append(&results, 0)
+	defer delete(results)
 
 	// NOTE: track the uniques so we can do O(1)
 	// instead of a slice.contains O(n) lookup
 	key := [10000]bool{}
 
-	// NOTE: new valid results grow the array so 
+	// NOTE: new valid results grow the array so
 	// they can be checked later against the buttons
 	for input in results {
 		for op in ops {
@@ -69,6 +71,8 @@ part_2 :: proc(ops: []Operations) {
 
 part_1 :: proc(ops: []Operations) {
 	results := [dynamic]int{}
+	defer delete(results)
+
 	for b1 in ops {
 		b1_result := calc(0, b1)
 		append(&results, b1_result)
@@ -103,7 +107,7 @@ calc :: proc(p1: int, b2: Operations) -> int {
 	switch b2.Op {
 	case .Number:
 		s := strconv.write_int(scratch_buf[:], i64(b2.Values[0]), 10)
-		str = strings.concatenate({str, s})
+		str = strings.concatenate({str, s}, context.temp_allocator)
 		result, _ = strconv.parse_int(str)
 	//fmt.println("num", result, str)
 	case .Mult:
