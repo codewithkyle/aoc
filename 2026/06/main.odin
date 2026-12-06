@@ -85,6 +85,7 @@ main :: proc() {
 	num_of_edges := 0
 	num_of_corners := 0
 	top_left_corner_idx := 0
+	corners := [4]int{}
 	for idx in nodes {
 		node := &nodes[idx]
 		node.is_corner = node.count == 2
@@ -93,18 +94,22 @@ main :: proc() {
 			num_of_edges += 1
 		}
 		if node.is_corner {
+			corners[num_of_corners] = idx
 			num_of_corners += 1
-
-			// NOTE: AFAIK it doesn't matter how we
-			// orient the grid so whatever corner we
-			// find first is our starting point
-			if top_left_corner_idx == 0 {
-				top_left_corner_idx = idx
-			}
 		}
 	}
 	assert(num_of_corners == 4)
 	assert(num_of_edges % 2 == 0)
+
+	slice.sort(corners[:])
+	fmt.println(corners)
+	// NOTE: AFAIK it doesn't matter how we
+	// orient the grid so whatever corner we
+	// find first is our starting point.
+	// Edit: maybe it does for part 2...
+	// Edit: yep, brute force time (yay!) \0/
+	top_left_corner_idx = corners[2]
+
 
 	// NOTE: I'm thinking we do something like this:
 	// starting from the top left corner we walk one
@@ -128,15 +133,40 @@ main :: proc() {
 	for i in 1 ..< width {
 		walk_next_row(i, width, nodes, grid)
 	}
-	fmt.println(grid)
+	//fmt.println(grid)
 
 	// NOTE: once we've done that we should have everything mapped
 	// relative to the top left corner node and finding the center
 	// should be whatever idx is at the center of the array.
-	row_offset := width/2
-	col_offset := width/2
+	row_offset := width / 2
+	col_offset := width / 2
 	center_value := grid[row_offset * width + col_offset]
 	fmt.println("Part 1:", center_value)
+
+	loc_1 := find_index_of(1, grid, width)
+	diff_x := 47 - loc_1.x
+	diff_y := 30 - loc_1.y
+	loc_2 := find_index_of(2, grid, width)
+	loc_3 := find_index_of(3, grid, width)
+
+	assert(loc_1.x + diff_x == 47 && loc_1.y + diff_y == 30)
+	assert(loc_2.x + diff_x == 29 && loc_2.y + diff_y == 59)
+	assert(loc_3.x + diff_x == 56 && loc_3.y + diff_y == 35)
+
+	part_2_target_loc := find_index_of(2026, grid, width)
+	fmt.printfln("Part 2: %v,%v", part_2_target_loc.x + diff_x, part_2_target_loc.y + diff_y)
+}
+
+find_index_of :: proc(id: int, grid: []int, width: int) -> [2]int {
+	for row_offset in 0 ..< width {
+		for col_offset in 0 ..< width {
+			if grid[row_offset * width + col_offset] == id {
+				return [2]int{col_offset, row_offset}
+			}
+		}
+	}
+
+	return [2]int{-1, -1}
 }
 
 walk_next_row :: proc(row_offset: int, width: int, nodes: map[int]LightNode, grid: []int) {
@@ -170,8 +200,8 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 	rows := make([]int, cols)
 	rows[0] = start_idx
 
-	fmt.println("start walking edge", start_idx)
-	next_idx := nodes[start_idx].connections[0]
+	//fmt.println("start walking edge", start_idx)
+	next_idx := min(nodes[start_idx].connections[0], nodes[start_idx].connections[1])
 	i := 0
 	for {
 		i += 1
@@ -181,7 +211,7 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 		rows[i] = next_idx
 
 		if node.is_corner {
-			fmt.println("found next corner", start_idx, next_idx)
+			//fmt.println("found next corner", start_idx, next_idx)
 			break
 		}
 
@@ -199,7 +229,7 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 				break
 			} else if nodes[node.connections[j]].is_edge {
 				next_idx = node.connections[j]
-				fmt.println("found next edge", node.connections[j])
+				//fmt.println("found next edge", node.connections[j])
 				break
 			}
 		}
