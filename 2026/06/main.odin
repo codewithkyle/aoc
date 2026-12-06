@@ -11,6 +11,7 @@ LightNode :: struct {
 	count:       int,
 	is_edge:     bool,
 	is_corner:   bool,
+	is_placed:   bool,
 }
 
 main :: proc() {
@@ -26,14 +27,8 @@ main :: proc() {
 	it := string(data)
 	for line in strings.split_lines_iterator(&it) {
 
-		parts, err := strings.split(line, "-")
-		if err != nil || len(parts) != 2 {
-			panic("junk data")
-		}
-		conns, err2 := strings.split(parts[1], ",")
-		if err != nil {
-			panic("wtf?")
-		}
+		parts, _ := strings.split(line, "-")
+		conns, _ := strings.split(parts[1], ",")
 
 		node_id, _ := strconv.parse_int(parts[0])
 		assert(!(node_id in nodes))
@@ -52,9 +47,9 @@ main :: proc() {
 	// for the connection linking below
 	indexes := make([dynamic]int, len(nodes))
 	defer delete(indexes)
-	for idx in nodes {
-		append(&indexes, idx)
-	}
+	keys, _ := slice.map_keys(nodes)
+	copy(indexes[:], keys)
+	delete(keys)
 
 	// NOTE: not every node at parse time knows about
 	// it's neighbors so we need to cross check everything
@@ -170,17 +165,19 @@ find_index_of :: proc(id: int, grid: []int, width: int) -> [2]int {
 }
 
 walk_next_row :: proc(row_offset: int, width: int, nodes: map[int]LightNode, grid: []int) {
-	// TODO: loop every node on prev row
+	// NOTE: loop every node on prev row
 	for i in 0 ..< width {
 		node_idx := grid[(row_offset - 1) * width + i]
 		node := nodes[node_idx]
 
 		// NOTE: check those conns for undiscovered node
 		for j in 0 ..< node.count {
-			if !slice.contains(grid[:], node.connections[j]) {
+			new_node := &nodes[node.connections[j]]
+			if !new_node.is_placed {
 				// NOTE: should be a new undiscovered node directly
 				// below the node we're checking
 				grid[row_offset * width + i] = node.connections[j]
+				new_node.is_placed = true
 				break
 			}
 		}
@@ -200,15 +197,19 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 	rows := make([]int, cols)
 	rows[0] = start_idx
 
+	start_node := &nodes[start_idx]
+	start_node.is_placed = true
+
 	//fmt.println("start walking edge", start_idx)
 	next_idx := min(nodes[start_idx].connections[0], nodes[start_idx].connections[1])
 	i := 0
 	for {
 		i += 1
-		node := nodes[next_idx]
+		node := &nodes[next_idx]
 		assert(node.count == 3 || node.count == 2)
 
 		rows[i] = next_idx
+		node.is_placed = true
 
 		if node.is_corner {
 			//fmt.println("found next corner", start_idx, next_idx)
@@ -216,18 +217,18 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 		}
 
 		for j in 0 ..< node.count {
+			node_to_check := &nodes[node.connections[j]]
 
-			// NOTE: prevents us from looking backwards. Probs
-			// could be optimized but ¯\_(ツ)_/¯
-			if slice.contains(rows[:], node.connections[j]) {
+			// NOTE: prevents us from looking backwards.
+			if node_to_check.is_placed {
 				continue
 			}
 
 			// NOTE: prevents us from looking at the row below
-			if nodes[node.connections[j]].is_corner {
+			if node_to_check.is_corner {
 				next_idx = node.connections[j]
 				break
-			} else if nodes[node.connections[j]].is_edge {
+			} else if node_to_check.is_edge {
 				next_idx = node.connections[j]
 				//fmt.println("found next edge", node.connections[j])
 				break
