@@ -11,9 +11,6 @@ LightNode :: struct {
 	alive:       bool,
 }
 
-MAX_NODES :: 1569
-//MAX_NODES :: 7
-
 main :: proc() {
 	data, err := os.read_entire_file("data.txt", context.allocator)
 	if err != nil {
@@ -21,7 +18,8 @@ main :: proc() {
 	}
 	defer delete(data, context.allocator)
 
-	nodes := [MAX_NODES]LightNode{}
+	nodes := make(map[int]LightNode)
+	defer delete(nodes)
 
 	it := string(data)
 	for line in strings.split_lines_iterator(&it) {
@@ -35,24 +33,23 @@ main :: proc() {
 			panic("wtf?")
 		}
 
-		// BUG: yeah... that didn't work and I don't
-		// want to make the nodes array bigger...
-		// gotta figure out a different id/idx strat
 		node_id, _ := strconv.parse_int(parts[0])
-		assert(nodes[node_id].count == 0)
+		assert(!(node_id in nodes))
 
+		node := LightNode{}
+		node.alive = true
 		for i in 0 ..< len(conns) {
 			con_id, _ := strconv.parse_int(conns[i])
-			nodes[node_id].connections[i] = con_id
-			nodes[node_id].count += 1
+			node.connections[i] = con_id
+			node.count += 1
 		}
 
-		nodes[node_id].alive = true
+		nodes[node_id] = node
 	}
 
 	alive := 0
-	for n in nodes {
-		if n.alive {
+	for key in nodes {
+		if nodes[key].alive {
 			alive += 1
 		}
 	}
