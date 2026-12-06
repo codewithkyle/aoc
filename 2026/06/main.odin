@@ -1,6 +1,7 @@
 package main
 
 import "core:fmt"
+import "core:math"
 import "core:os"
 import "core:slice"
 import "core:strconv"
@@ -9,10 +10,12 @@ import "core:strings"
 LightNode :: struct {
 	connections: [4]int,
 	count:       int,
+	is_edge:     bool,
+	is_corner:   bool,
 }
 
 main :: proc() {
-	data, err := os.read_entire_file("temp.txt", context.allocator)
+	data, err := os.read_entire_file("data.txt", context.allocator)
 	if err != nil {
 		panic("did you forget your data.txt file?")
 	}
@@ -45,20 +48,20 @@ main :: proc() {
 		nodes[node_id] = node
 	}
 
-	// NOTE: not really sure how to get the solution so we're
-	// exploring ideas on step at a time. I think it might be
-	// worth processing all of the nodes to fill in connections.
-	// The input data says "7-8" means 7 is connected to 8 and
-	// that "7-8" means the same as "2-1" also the input data
-	// doesn't include every connection. In the example input
-	// 6 (the answer) is only linked to 9 and 8 but it's also
-	// actually linked to 1 and 5 which can be derived from the
-	// 5 and 1 node inputs.
+	// NOTE: some nodes don't exist in the input data
+	// so we need to be able to add them dynamically
+	// for the connection linking below
+	indexes := make([dynamic]int, len(nodes))
+	defer delete(indexes)
 	for idx in nodes {
+		append(&indexes, idx)
+	}
+
+	// NOTE: not every node at parse time knows about
+	// it's neighbors so we need to cross check everything
+	// in order to get an accurate map
+	for idx in indexes {
 		node: LightNode = nodes[idx]
-		if node.count == 4 {
-			continue
-		}
 		for i in 0 ..< node.count {
 			connected_node, ok := &nodes[node.connections[i]]
 			if !ok {
@@ -67,6 +70,7 @@ main :: proc() {
 					count       = 1,
 					connections = {idx, 0, 0, 0},
 				}
+				append(&indexes, new_node_idx)
 			} else if !slice.contains(connected_node.connections[:], idx) {
 				connected_node.connections[connected_node.count] = idx
 				connected_node.count += 1
@@ -74,17 +78,24 @@ main :: proc() {
 		}
 	}
 
-	// NOTE: welp, that gets the mappings... now we just need
-	// to figure out how to arrange things. I think I'll start
-	// by deleting anything that doesn't have 4 connections
-	// since it can't possibly be in the middle.
-	// Might undo this later, i dono... can't seem to find a
-	// pattern among the sample puzzle text for how to order
-	// or layout the grid.
+	// NOTE: I'm thinking if we detect what's a 
+	// corner vs edge we can pick a corner to start
+	// at and could walk our way to the middle. Regardless
+	// of corner orientation the center _should_ always be
+	// the center
+	num_of_edges := 0
+	num_of_corners := 0
 	for idx in nodes {
-		node := nodes[idx]
-		if node.count != 4 {
-			delete_key(&nodes, idx)
+		node := &nodes[idx]
+		node.is_corner = node.count == 2
+		node.is_edge = node.count == 3
+		if node.is_edge {
+			num_of_edges += 1
+		}
+		if node.is_corner {
+			num_of_corners += 1
 		}
 	}
+	assert(num_of_corners == 4)
+	assert(num_of_edges % 2 == 0)
 }
