@@ -119,21 +119,45 @@ main :: proc() {
 	first_row := walk_edge(top_left_corner_idx, width, nodes)
 	write_row_to_grid(first_row, 0, width, grid)
 	delete(first_row)
-	fmt.println(grid)
 
 	// NOTE: For the vertical movement we can do the
 	// same thing (I think). We can loop through the known
 	// nodes and look for the 1 connection it has that we haven't
-	// visited yet. Then we store those in our visited rows array(s)
-	// and continue until we've visisted everything. I'm thinking
-	// we could use [][]int as a way to build the grid row by row.
+	// visited yet. Then we store those in our visited rows array
+	// and continue until we've visisted everything.
+	for i in 1 ..< width {
+		walk_next_row(i, width, nodes, grid)
+	}
+	fmt.println(grid)
 
 	// NOTE: once we've done that we should have everything mapped
 	// relative to the top left corner node and finding the center
-	// should be whatever idx is at the center of the array(s).
+	// should be whatever idx is at the center of the array.
+	row_offset := width/2
+	col_offset := width/2
+	center_value := grid[row_offset * width + col_offset]
+	fmt.println("Part 1:", center_value)
 }
 
-write_row_to_grid :: proc(row: []int, row_offset:int, width: int, grid: []int) {
+walk_next_row :: proc(row_offset: int, width: int, nodes: map[int]LightNode, grid: []int) {
+	// TODO: loop every node on prev row
+	for i in 0 ..< width {
+		node_idx := grid[(row_offset - 1) * width + i]
+		node := nodes[node_idx]
+
+		// NOTE: check those conns for undiscovered node
+		for j in 0 ..< node.count {
+			if !slice.contains(grid[:], node.connections[j]) {
+				// NOTE: should be a new undiscovered node directly
+				// below the node we're checking
+				grid[row_offset * width + i] = node.connections[j]
+				break
+			}
+		}
+	}
+}
+
+write_row_to_grid :: proc(row: []int, row_offset: int, width: int, grid: []int) {
 	// NOTE: we can copy the data straight in instead of using a loop.
 	// for example grid[0 * 4:] says to write the data into
 	// grid at the offset until the end of the array. The len(row)
@@ -182,7 +206,7 @@ walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int 
 	}
 
 	assert(rows[0] == start_idx)
-	assert(nodes[rows[cols-1]].is_corner)
+	assert(nodes[rows[cols - 1]].is_corner)
 
 	return rows
 }
