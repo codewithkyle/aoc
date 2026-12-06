@@ -85,6 +85,7 @@ main :: proc() {
 	// the center
 	num_of_edges := 0
 	num_of_corners := 0
+	top_left_corner_idx := 0
 	for idx in nodes {
 		node := &nodes[idx]
 		node.is_corner = node.count == 2
@@ -94,8 +95,33 @@ main :: proc() {
 		}
 		if node.is_corner {
 			num_of_corners += 1
+			
+			// NOTE: AFAIK it doesn't matter how we
+			// orient the grid so whatever corner we
+			// find first is our starting point
+			if top_left_corner_idx == 0 {
+				top_left_corner_idx = idx
+			}
 		}
 	}
 	assert(num_of_corners == 4)
 	assert(num_of_edges % 2 == 0)
+
+	// NOTE: I'm thinking we do something like this:
+	// starting from the top left corner we walk one
+	// of it's connections and only continue the search path
+	// along edge nodes until we hit the corner node.
+	// We'll also track the indexes we hit along the way in
+	// an array.
+
+	// NOTE: For the vertical movement we can do the
+	// same thing (I think). We can loop through the known
+	// nodes and look for the 1 connection it has that we haven't
+	// visited yet. Then we store those in our visited rows array(s)
+	// and continue until we've visisted everything. I'm thinking
+	// we could use [][]int as a way to build the grid row by row.
+
+	// NOTE: once we've done that we should have everything mapped
+	// relative to the top left corner node and finding the center
+	// should be whatever idx is at the center of the array(s).
 }
