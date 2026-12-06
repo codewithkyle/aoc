@@ -1,7 +1,6 @@
 package main
 
 import "core:fmt"
-import "core:math"
 import "core:os"
 import "core:slice"
 import "core:strconv"
@@ -78,7 +77,7 @@ main :: proc() {
 		}
 	}
 
-	// NOTE: I'm thinking if we detect what's a 
+	// NOTE: I'm thinking if we detect what's a
 	// corner vs edge we can pick a corner to start
 	// at and could walk our way to the middle. Regardless
 	// of corner orientation the center _should_ always be
@@ -95,7 +94,7 @@ main :: proc() {
 		}
 		if node.is_corner {
 			num_of_corners += 1
-			
+
 			// NOTE: AFAIK it doesn't matter how we
 			// orient the grid so whatever corner we
 			// find first is our starting point
@@ -113,6 +112,14 @@ main :: proc() {
 	// along edge nodes until we hit the corner node.
 	// We'll also track the indexes we hit along the way in
 	// an array.
+	width := num_of_edges / 4 + 2
+	grid := make([]int, width * width) // index as row_offset * total_colums + column_offset
+	defer delete(grid)
+
+	first_row := walk_edge(top_left_corner_idx, width, nodes)
+	write_row_to_grid(first_row, 0, width, grid)
+	delete(first_row)
+	fmt.println(grid)
 
 	// NOTE: For the vertical movement we can do the
 	// same thing (I think). We can loop through the known
@@ -124,4 +131,58 @@ main :: proc() {
 	// NOTE: once we've done that we should have everything mapped
 	// relative to the top left corner node and finding the center
 	// should be whatever idx is at the center of the array(s).
+}
+
+write_row_to_grid :: proc(row: []int, row_offset:int, width: int, grid: []int) {
+	// NOTE: we can copy the data straight in instead of using a loop.
+	// for example grid[0 * 4:] says to write the data into
+	// grid at the offset until the end of the array. The len(row)
+	// keeps it from overwriting data beyond the desired cap.
+	assert(width == len(row))
+	copy(grid[row_offset * width:], row)
+}
+
+walk_edge :: proc(start_idx: int, cols: int, nodes: map[int]LightNode) -> []int {
+	rows := make([]int, cols)
+	rows[0] = start_idx
+
+	fmt.println("start walking edge", start_idx)
+	next_idx := nodes[start_idx].connections[0]
+	i := 0
+	for {
+		i += 1
+		node := nodes[next_idx]
+		assert(node.count == 3 || node.count == 2)
+
+		rows[i] = next_idx
+
+		if node.is_corner {
+			fmt.println("found next corner", start_idx, next_idx)
+			break
+		}
+
+		for j in 0 ..< node.count {
+
+			// NOTE: prevents us from looking backwards. Probs
+			// could be optimized but ¯\_(ツ)_/¯
+			if slice.contains(rows[:], node.connections[j]) {
+				continue
+			}
+
+			// NOTE: prevents us from looking at the row below
+			if nodes[node.connections[j]].is_corner {
+				next_idx = node.connections[j]
+				break
+			} else if nodes[node.connections[j]].is_edge {
+				next_idx = node.connections[j]
+				fmt.println("found next edge", node.connections[j])
+				break
+			}
+		}
+	}
+
+	assert(rows[0] == start_idx)
+	assert(nodes[rows[cols-1]].is_corner)
+
+	return rows
 }
